@@ -1,0 +1,1307 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#246b57">
+<title>Fishing Log</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;background:#f6f7f8;color:#252a29;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+header{
+  background:white;padding:20px 18px 16px;
+  border-bottom:1px solid #e6e9e8;
+}
+header h1{margin:0;font-size:23px;color:#246b57}
+header p{margin:5px 0 0;color:#777;font-size:12px}
+main{max-width:650px;margin:auto;padding:18px 15px 100px}
+h2{font-size:19px;margin:5px 0 15px}
+h3{font-size:16px;margin:20px 0 10px}
+.stats{display:grid;grid-template-columns:1fr;gap:12px}
+.stat,.panel{
+  background:white;border:1px solid #e7e9e8;
+  border-radius:12px;padding:16px;
+}
+.stat strong{display:block;font-size:27px;color:#246b57}
+.stat span{font-size:12px;color:#777}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 25px}
+button{
+  border:0;border-radius:10px;padding:13px;
+  font-size:14px;cursor:pointer;
+}
+.action{
+  background:white;border:1px solid #e5e8e7;
+  text-align:left;min-height:78px;font-weight:600;
+}
+.action small{display:block;color:#777;font-weight:normal;margin-top:7px}
+.primary{background:#246b57;color:white;width:100%;font-weight:600}
+.secondary{background:#edf2f0;color:#246b57}
+.danger{background:#fff0f0;color:#b3261e}
+input,select,textarea{
+  width:100%;border:1px solid #d9dedc;border-radius:8px;
+  padding:12px;font-size:16px;background:white;color:#252a29;
+}
+label{display:block;font-size:13px;font-weight:600;margin:15px 0 7px}
+textarea{min-height:85px;resize:vertical}
+.hidden{display:none!important}
+.record,.catch-record{
+  background:white;padding:15px;border:1px solid #e7e9e8;
+  border-radius:10px;margin-bottom:10px;
+}
+.record{cursor:pointer}
+.record strong,.catch-record strong{font-size:16px}
+.record p,.catch-record p{margin:7px 0 0;color:#777;font-size:13px}
+.tag{
+  display:inline-block;background:#e9f2ee;color:#246b57;
+  padding:4px 8px;border-radius:20px;font-size:11px;margin-right:5px;
+}
+.empty{text-align:center;color:#888;padding:28px 10px;font-size:13px}
+.muted{color:#777;font-size:12px}
+.catch-total{
+  background:#edf5f1;padding:13px;border-radius:9px;
+  color:#246b57;margin-bottom:14px;font-weight:600;
+}
+.catch-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.catch-row button{padding:7px 10px;font-size:12px;flex-shrink:0}
+.size-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.photo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.photo-item{position:relative}
+.photo-item img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:9px;border:1px solid #e5e8e7}
+.photo-item button{width:100%;margin-top:5px;padding:8px;font-size:12px}
+.section-title{
+  font-size:15px;font-weight:bold;color:#246b57;
+  border-bottom:1px solid #e5e9e7;padding-bottom:8px;margin-top:22px;
+}
+nav{
+  position:fixed;bottom:0;left:0;right:0;
+  display:flex;justify-content:space-around;background:white;
+  border-top:1px solid #e6e9e8;padding:10px 0;
+}
+nav button{background:white;color:#666;font-size:12px}
+nav button.active{color:#246b57;font-weight:bold}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>Fishing Log</h1>
+  <p>あなたの釣りを記録する</p>
+</header>
+
+<main>
+
+<!-- ホーム -->
+<section id="home">
+  <h2>ダッシュボード（今年の釣行）</h2>
+  <div class="stats">
+    <div class="stat">
+      <strong id="tripCount">0</strong>
+      <span>今年の釣行回数</span>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="action" onclick="showPage('form')">
+      ＋ 釣行登録
+      <small>新しい釣行を記録</small>
+    </button>
+    <button class="action" onclick="showPage('history')">
+      ▤ 釣行履歴
+      <small>過去の記録を見る</small>
+    </button>
+    <button class="action" onclick="showPage('catchSelect')">
+      🎣 釣果を追加
+      <small>釣行記録を選んで釣果を登録</small>
+    </button>
+  </div>
+
+  <h2>データ管理</h2>
+  <div class="panel">
+    <p class="muted">釣行記録・釣果・登録した写真をまとめて保存できます。定期的にバックアップしてください。</p>
+    <button class="primary" type="button" onclick="exportBackup()">バックアップを保存</button>
+    <button class="secondary" type="button" onclick="document.getElementById('backupFile').click()" style="width:100%;margin-top:9px">バックアップから復元</button>
+    <input type="file" id="backupFile" accept=".json,application/json" class="hidden">
+  </div>
+
+  <h2>最近の釣行</h2>
+  <div id="recentList"></div>
+</section>
+
+
+<!-- 釣行登録 -->
+<section id="form" class="hidden">
+
+  <h2 id="tripFormTitle">釣行登録</h2>
+
+  <div class="panel">
+    <form id="tripForm">
+
+      <div class="section-title">基本情報</div>
+
+      <label>釣行日 *</label>
+      <input type="date" id="date" required>
+
+      <label>釣り方 *</label>
+      <select id="type" required>
+        <option value="">選択してください</option>
+        <option value="船釣り">船釣り</option>
+        <option value="おかっぱり">おかっぱり</option>
+      </select>
+
+      <!-- 船釣り専用 -->
+      <div id="boatFields" class="hidden">
+
+        <div class="section-title">釣行情報</div>
+
+        <label>エリア</label>
+        <input id="location" placeholder="例：東京湾・浦安沖">
+
+        <label>釣り船</label>
+        <input id="place" placeholder="例：吉野屋・浦安">
+
+        <label>ターゲット</label>
+        <input id="target" placeholder="例：マダイ、タチウオ">
+
+        <label>仕掛け</label>
+        <input id="method" placeholder="例：一つテンヤ">
+
+        <div class="section-title">時間情報</div>
+
+        <label>出船時間</label>
+        <input type="time" id="departure" step="900">
+
+        <label>釣り開始時間</label>
+        <input type="time" id="startTimeBoat" step="900">
+
+        <label>沖上がり時間</label>
+        <input type="time" id="finishTimeBoat" step="900">
+
+        <label>帰港時間</label>
+        <input type="time" id="returnTime" step="900">
+
+        <div class="section-title">海況</div>
+
+        <label>潮回り</label>
+        <select id="tideBoat">
+          <option value="">選択してください</option>
+          <option>大潮</option>
+          <option>中潮</option>
+          <option>小潮</option>
+          <option>長潮</option>
+          <option>若潮</option>
+        </select>
+
+        <label>濁り</label>
+        <select id="waterBoat">
+          <option value="">選択してください</option>
+          <option>澄み</option>
+          <option>薄濁り</option>
+          <option>濁り</option>
+          <option>強濁り</option>
+        </select>
+
+        <div class="section-title">天気・気温</div>
+
+        <label>天気</label>
+        <select id="weatherBoat">
+          <option value="">選択してください</option>
+          <option>晴れ</option>
+          <option>晴れ時々曇り</option>
+          <option>曇り</option>
+          <option>曇り時々晴れ</option>
+          <option>雨</option>
+          <option>雪</option>
+          <option>その他</option>
+        </select>
+
+        <label>気温（℃）</label>
+        <select id="temperatureBoat">
+          <option value="">選択してください</option>
+        </select>
+
+        <div class="section-title">費用</div>
+
+        <label>費用</label>
+        <textarea id="cost" placeholder="例：乗船料12,000円、交通費1,500円"></textarea>
+
+      </div>
+
+
+      <!-- おかっぱり専用 -->
+      <div id="shoreFields" class="hidden">
+
+        <div class="section-title">時間情報</div>
+
+        <label>開始時間</label>
+        <input type="time" id="startTimeShore" step="900">
+
+        <label>終了時間</label>
+        <input type="time" id="finishTimeShore" step="900">
+
+        <div class="section-title">海況</div>
+
+        <label>潮回り</label>
+        <select id="tideShore">
+          <option value="">選択してください</option>
+          <option>大潮</option>
+          <option>中潮</option>
+          <option>小潮</option>
+          <option>長潮</option>
+          <option>若潮</option>
+        </select>
+
+        <label>濁り</label>
+        <select id="waterShore">
+          <option value="">選択してください</option>
+          <option>澄み</option>
+          <option>薄濁り</option>
+          <option>濁り</option>
+          <option>強濁り</option>
+        </select>
+
+        <div class="section-title">天気・気温</div>
+
+        <label>天気</label>
+        <select id="weatherShore">
+          <option value="">選択してください</option>
+          <option>晴れ</option>
+          <option>晴れ時々曇り</option>
+          <option>曇り</option>
+          <option>曇り時々晴れ</option>
+          <option>雨</option>
+          <option>雪</option>
+          <option>その他</option>
+        </select>
+
+        <label>気温（℃）</label>
+        <select id="temperatureShore">
+          <option value="">選択してください</option>
+        </select>
+
+      </div>
+
+
+      <div id="memoField" class="hidden">
+        <div class="section-title">メモ</div>
+        <label>当日の状況・メモ</label>
+        <textarea id="memo" placeholder="気づいたことなど"></textarea>
+      </div>
+
+      <button class="primary" type="submit" id="tripSubmitButton" style="margin-top:25px">
+        釣行を保存する
+      </button>
+
+      <button class="secondary" type="button"
+        onclick="cancelTripForm()" style="width:100%;margin-top:9px">
+        戻る
+      </button>
+
+    </form>
+  </div>
+</section>
+
+
+<!-- 釣行履歴 -->
+<section id="history" class="hidden">
+  <h2>釣行履歴</h2>
+  <input id="search" placeholder="釣り場・魚種などで検索" oninput="renderHistory()">
+  <div style="height:14px"></div>
+  <div id="historyList"></div>
+</section>
+
+
+<!-- 釣果を追加する釣行の選択 -->
+<section id="catchSelect" class="hidden">
+  <h2>釣果を追加する釣行を選択</h2>
+  <p class="muted">釣果を登録したい釣行記録を選んでください。</p>
+  <div id="catchTripList"></div>
+  <button class="secondary" onclick="showPage('home')" style="width:100%;margin-top:12px">
+    ホームに戻る
+  </button>
+</section>
+
+
+<!-- 釣行詳細 -->
+<section id="detail" class="hidden">
+
+  <h2>釣行詳細</h2>
+  <div class="panel" id="detailContent"></div>
+  <button class="secondary" onclick="editCurrentTrip()" style="width:100%;margin-top:10px">この釣行記録を編集</button>
+
+  <h3>釣行写真</h3>
+  <div class="panel">
+    <label for="tripPhotos">写真を追加（複数選択可）</label>
+    <input type="file" id="tripPhotos" accept="image/*" multiple>
+    <p class="muted">写真は自動的に縮小して保存します。</p>
+    <div id="photoList" class="photo-grid"></div>
+  </div>
+
+  <h3>釣果一覧</h3>
+  <div id="catchTotal" class="catch-total"></div>
+  <div id="catchList"></div>
+
+  <h3>釣果を追加・更新</h3>
+
+  <div class="panel">
+    <form id="catchForm">
+
+      <label>魚種 *</label>
+      <input id="fishName" placeholder="例：マダイ" required>
+
+      <label>匹数 *</label>
+      <input type="number" id="fishCount" min="1" step="1" value="1" required>
+
+      <p class="muted">同じ魚種を再登録すると、匹数を加算します。</p>
+
+      <div class="section-title">長さ（cm）</div>
+
+      <div class="size-grid">
+        <div>
+          <label>最小の長さ</label>
+          <input type="number" id="minLength" min="0" step="1" placeholder="例：35">
+        </div>
+        <div>
+          <label>最大の長さ</label>
+          <input type="number" id="maxLength" min="0" step="1" placeholder="例：52">
+        </div>
+      </div>
+
+      <div class="section-title">重さ（g）</div>
+
+      <div class="size-grid">
+        <div>
+          <label>最小の重さ</label>
+          <input type="number" id="minWeight" min="0" step="10" placeholder="例：500">
+        </div>
+        <div>
+          <label>最大の重さ</label>
+          <input type="number" id="maxWeight" min="0" step="10" placeholder="例：1800">
+        </div>
+      </div>
+
+      <button class="primary" type="submit" id="catchSubmitButton" style="margin-top:20px">
+        釣果を登録する
+      </button>
+      <button class="secondary hidden" type="button" id="cancelCatchEditButton"
+        onclick="cancelCatchEditing()" style="width:100%;margin-top:9px">
+        編集をキャンセル
+      </button>
+    </form>
+  </div>
+
+  <button class="secondary" onclick="showPage('history')"
+    style="width:100%;margin-top:12px">
+    履歴に戻る
+  </button>
+
+</section>
+
+</main>
+
+
+<nav>
+  <button class="active" id="nav-home" onclick="showPage('home')">⌂<br>ホーム</button>
+  <button id="nav-form" onclick="showPage('form')">＋<br>釣行登録</button>
+  <button id="nav-history" onclick="showPage('history')">▤<br>履歴</button>
+</nav>
+
+
+<script>
+
+// ===================================
+// データ読み込み・旧データ引き継ぎ
+// ===================================
+
+let trips = JSON.parse(localStorage.getItem('fishingTrips') || '[]');
+let currentTripId = null;
+let editingTripId = null;
+let editingCatchIndex = null;
+
+trips.forEach(t => {
+
+  if (!Array.isArray(t.catches)) t.catches = [];
+
+  t.catches.forEach(c => {
+    if (c.minLength === undefined) c.minLength = c.minSize ?? null;
+    if (c.maxLength === undefined) c.maxLength = c.maxSize ?? null;
+    if (c.minWeight === undefined) c.minWeight = null;
+    if (c.maxWeight === undefined) c.maxWeight = null;
+  });
+
+});
+
+function saveData() {
+  localStorage.setItem('fishingTrips', JSON.stringify(trips));
+}
+
+saveData();
+
+function totalCatch(t) {
+  return (t.catches || []).reduce((sum,c)=>sum+Number(c.count || 0),0);
+}
+
+
+// ===================================
+// 気温プルダウン（0～40℃、1℃刻み）
+// ===================================
+
+['temperatureBoat','temperatureShore'].forEach(id => {
+
+  const select = document.getElementById(id);
+
+  for(let i=0;i<=40;i++) {
+    const option = document.createElement('option');
+    option.value = i;
+    option.textContent = i + '℃';
+    select.appendChild(option);
+  }
+
+});
+
+
+// ===================================
+// 画面切り替え
+// ===================================
+
+function showPage(page) {
+
+  ['home','form','history','catchSelect','detail'].forEach(id => {
+    document.getElementById(id).classList.toggle('hidden',id!==page);
+  });
+
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+
+  const nav = document.getElementById('nav-'+page);
+  if(nav) nav.classList.add('active');
+
+  if(page==='home') renderHome();
+  if(page==='history') renderHistory();
+  if(page==='catchSelect') renderCatchTripSelect();
+  if(page==='detail') renderDetail();
+
+  if(page==='form' && !editingTripId) resetTripForm();
+
+}
+
+
+// ===================================
+// 釣行記録の編集
+// ===================================
+
+function setField(id, value) {
+  const el = document.getElementById(id);
+  if (el) el.value = value ?? '';
+}
+
+function editCurrentTrip() {
+  const t = trips.find(x => x.id === currentTripId);
+  if (!t) return;
+  editingTripId = t.id;
+  document.getElementById('tripForm').reset();
+  setField('date', t.date);
+  setField('type', t.type);
+  updateFishingType();
+  const boat = t.type === '船釣り';
+  setField('location', t.location);
+  setField('place', t.place);
+  setField('target', t.target);
+  setField('method', t.method);
+  setField('departure', t.departure);
+  setField(boat ? 'startTimeBoat' : 'startTimeShore', t.startTime);
+  setField(boat ? 'finishTimeBoat' : 'finishTimeShore', t.finishTime);
+  setField('returnTime', t.returnTime);
+  setField(boat ? 'tideBoat' : 'tideShore', t.tide);
+  setField(boat ? 'waterBoat' : 'waterShore', t.water);
+  setField(boat ? 'weatherBoat' : 'weatherShore', t.weather);
+  setField(boat ? 'temperatureBoat' : 'temperatureShore', t.temperature);
+  setField('cost', t.cost);
+  setField('memo', t.memo);
+  document.getElementById('tripFormTitle').textContent = '釣行記録の編集';
+  document.getElementById('tripSubmitButton').textContent = '変更を保存する';
+  showPage('form');
+}
+
+// ===================================
+// 釣り方による入力欄の切り替え
+// ===================================
+
+function updateFishingType() {
+
+  const type = document.getElementById('type').value;
+
+  document.getElementById('boatFields')
+    .classList.toggle('hidden',type!=='船釣り');
+
+  document.getElementById('shoreFields')
+    .classList.toggle('hidden',type!=='おかっぱり');
+
+  document.getElementById('memoField')
+    .classList.toggle('hidden',!type);
+
+}
+
+document.getElementById('type')
+  .addEventListener('change',updateFishingType);
+
+
+// ===================================
+// 釣行フォーム初期化
+// ===================================
+
+function resetTripForm() {
+
+  document.getElementById('tripForm').reset();
+  document.getElementById('tripFormTitle').textContent = '釣行登録';
+  document.getElementById('tripSubmitButton').textContent = '釣行を保存する';
+
+  document.getElementById('date').value =
+    new Date().toLocaleDateString('sv-SE');
+
+  updateFishingType();
+
+}
+
+
+// ===================================
+// HTMLエスケープ
+// ===================================
+
+function escapeHTML(value) {
+
+  return String(value ?? '').replace(/[&<>"']/g,c=>({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;'
+  })[c]);
+
+}
+
+
+// ===================================
+// 釣行カード
+// ===================================
+
+function cardHTML(t) {
+
+  return `
+    <div class="record" onclick="openDetail('${t.id}')">
+
+      <span class="tag">${escapeHTML(t.type)}</span>
+
+      <strong>${escapeHTML(t.target || 'ターゲット未設定')}</strong>
+
+      <p>${escapeHTML(t.date)} ・ ${escapeHTML(t.location || 'エリア未登録')}</p>
+
+      <p>${escapeHTML(t.place || '')}</p>
+
+      <p>釣果：${totalCatch(t)}匹</p>
+
+    </div>
+  `;
+
+}
+
+
+// ===================================
+// ホーム
+// ===================================
+
+function renderHome() {
+
+  const year = new Date().getFullYear();
+  const thisYearTrips = trips.filter(t => t.date && Number(t.date.slice(0,4)) === year);
+  document.getElementById('tripCount').textContent = thisYearTrips.length;
+
+  const recent = [...trips]
+    .sort((a,b)=>b.date.localeCompare(a.date))
+    .slice(0,3);
+
+  document.getElementById('recentList').innerHTML =
+    recent.length
+      ? recent.map(cardHTML).join('')
+      : '<div class="empty">まだ釣行記録がありません。</div>';
+
+}
+
+
+// ===================================
+// 履歴
+// ===================================
+
+function renderHistory() {
+
+  const q = document.getElementById('search').value.toLowerCase();
+
+  const filtered = [...trips]
+    .sort((a,b)=>b.date.localeCompare(a.date))
+    .filter(t=>{
+
+      const fishNames = (t.catches||[]).map(c=>c.name);
+
+      return [
+        t.date,t.type,t.location,t.place,t.target,t.method,
+        t.tide,t.water,t.weather,...fishNames
+      ].join(' ').toLowerCase().includes(q);
+
+    });
+
+  document.getElementById('historyList').innerHTML =
+    filtered.length
+      ? filtered.map(cardHTML).join('')
+      : '<div class="empty">該当する記録はありません。</div>';
+
+}
+
+
+// ===================================
+// 釣果を追加する釣行の選択
+// ===================================
+
+function renderCatchTripSelect() {
+  const list = document.getElementById('catchTripList');
+  const sorted = [...trips].sort((a,b)=>b.date.localeCompare(a.date));
+
+  list.innerHTML = sorted.length
+    ? sorted.map(t => `
+        <div class="record" onclick="openDetail('${t.id}')">
+          <span class="tag">${escapeHTML(t.type)}</span>
+          <strong>${escapeHTML(t.date)}</strong>
+          <p>${escapeHTML(t.target || t.location || 'ターゲット・釣り場未設定')}</p>
+          <p>登録済み釣果：${totalCatch(t)}匹</p>
+          <p class="muted">この釣行に釣果を追加する →</p>
+        </div>
+      `).join('')
+    : '<div class="empty">釣行記録がありません。先に釣行登録をしてください。</div>';
+}
+
+
+// ===================================
+// 詳細画面を開く
+// ===================================
+
+function openDetail(id) {
+  currentTripId = id;
+  showPage('detail');
+}
+
+
+// ===================================
+// 釣行詳細
+// ===================================
+
+function renderDetail() {
+
+  const t = trips.find(x=>x.id===currentTripId);
+  if(!t) return;
+
+  const isBoat = t.type === '船釣り';
+
+  let info = `
+    <span class="tag">${escapeHTML(t.type)}</span>
+    <p><b>日付：</b>${escapeHTML(t.date)}</p>
+  `;
+
+  if(isBoat) {
+
+    info += `
+      <p><b>エリア：</b>${escapeHTML(t.location)}</p>
+      <p><b>釣り船：</b>${escapeHTML(t.place)}</p>
+      <p><b>ターゲット：</b>${escapeHTML(t.target)}</p>
+      <p><b>仕掛け：</b>${escapeHTML(t.method)}</p>
+      <p><b>出船時間：</b>${escapeHTML(t.departure)}</p>
+      <p><b>釣り開始時間：</b>${escapeHTML(t.startTime)}</p>
+      <p><b>沖上がり時間：</b>${escapeHTML(t.finishTime)}</p>
+      <p><b>帰港時間：</b>${escapeHTML(t.returnTime)}</p>
+    `;
+
+  } else {
+
+    info += `
+      <p><b>開始時間：</b>${escapeHTML(t.startTime)}</p>
+      <p><b>終了時間：</b>${escapeHTML(t.finishTime)}</p>
+    `;
+
+  }
+
+  info += `
+    <div class="section-title">海況</div>
+    <p><b>潮回り：</b>${escapeHTML(t.tide)}</p>
+    <p><b>濁り：</b>${escapeHTML(t.water)}</p>
+    <div class="section-title">天気・気温</div>
+    <p><b>天気：</b>${escapeHTML(t.weather)}</p>
+    <p><b>気温：</b>${t.temperature!=='' && t.temperature!=null ? escapeHTML(t.temperature)+'℃' : ''}</p>
+  `;
+
+  if(isBoat) {
+    info += `
+      <div class="section-title">費用</div>
+      <p>${escapeHTML(t.cost)}</p>
+    `;
+  }
+
+  info += `
+    <div class="section-title">メモ</div>
+    <p>${escapeHTML(t.memo).replace(/\n/g,'<br>')}</p>
+  `;
+
+  document.getElementById('detailContent').innerHTML = info;
+  renderPhotos(t);
+
+  document.getElementById('catchTotal').textContent =
+    '合計 '+totalCatch(t)+'匹';
+
+  document.getElementById('catchList').innerHTML =
+    t.catches.length
+      ? t.catches.map((c,i)=>`
+
+        <div class="catch-record">
+          <div class="catch-row">
+            <div>
+              <strong>${escapeHTML(c.name)}</strong>
+              <p>${c.count}匹</p>
+              <p>長さ：
+                ${c.minLength!=null?c.minLength+'～':''}
+                ${c.maxLength!=null?c.maxLength+' cm':''}
+              </p>
+              <p>重さ：
+                ${c.minWeight!=null?c.minWeight+'～':''}
+                ${c.maxWeight!=null?c.maxWeight+' g':''}
+              </p>
+            </div>
+            <div style="display:flex;gap:6px;flex-shrink:0">
+              <button class="secondary" onclick="editCatch(${i})">編集</button>
+              <button class="danger" onclick="deleteCatch(${i})">削除</button>
+            </div>
+          </div>
+        </div>
+
+      `).join('')
+      : '<div class="empty">まだ釣果が登録されていません。</div>';
+
+}
+
+
+// ===================================
+// 釣行写真（画像を縮小して保存）
+// ===================================
+
+function renderPhotos(t) {
+  const list = document.getElementById('photoList');
+  if (!list) return;
+  if (!Array.isArray(t.photos)) t.photos = [];
+  list.replaceChildren();
+
+  if (t.photos.length === 0) {
+    list.innerHTML = '<div class="empty" style="grid-column:1/-1">まだ写真がありません。</div>';
+    return;
+  }
+
+  t.photos.forEach((src, i) => {
+    const item = document.createElement('div');
+    item.className = 'photo-item';
+
+    const img = document.createElement('img');
+    img.alt = `釣行写真 ${i + 1}`;
+    img.src = src;
+    img.onerror = () => {
+      img.removeAttribute('src');
+      img.alt = '写真を表示できません';
+      img.style.background = '#f3eeee';
+      img.style.padding = '12px';
+      img.insertAdjacentText('afterend', 'この写真を表示できません');
+    };
+
+    const button = document.createElement('button');
+    button.className = 'danger';
+    button.textContent = '写真を削除';
+    button.addEventListener('click', () => deletePhoto(i));
+
+    item.append(img, button);
+    list.appendChild(item);
+  });
+}
+
+function resizeImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('写真を読み込めませんでした。'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('画像形式を読み込めませんでした。'));
+      img.onload = () => {
+        const maxSide = 1280;
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.72));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+document.getElementById('tripPhotos').addEventListener('change', async e => {
+  const t = trips.find(x => x.id === currentTripId);
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+
+  if (!t) {
+    alert('写真を追加する釣行記録を開いてから操作してください。');
+    e.target.value = '';
+    return;
+  }
+
+  if (!Array.isArray(t.photos)) t.photos = [];
+  const originalPhotoCount = t.photos.length;
+  let addedCount = 0;
+
+  try {
+    for (const file of files) {
+      const looksLikeImage = file.type.startsWith('image/') ||
+        /\.(jpe?g|png|gif|webp|bmp|heic|heif)$/i.test(file.name);
+      if (!looksLikeImage) continue;
+      const resized = await resizeImage(file);
+      if (typeof resized !== 'string' || !resized.startsWith('data:image/')) {
+        throw new Error('画像データを作成できませんでした。');
+      }
+      t.photos.push(resized);
+      addedCount++;
+    }
+
+    if (addedCount === 0) {
+      throw new Error('選択したファイルを画像として認識できませんでした。JPGまたはPNG形式をお試しください。');
+    }
+
+    saveData();
+    renderPhotos(t);
+    alert(`${addedCount}枚の写真を保存しました。釣行詳細の「釣行写真」欄に表示しています。`);
+  } catch (err) {
+    t.photos.length = originalPhotoCount;
+    try { saveData(); } catch (_) {}
+    renderPhotos(t);
+    alert('写真を保存・表示できませんでした。\n' + (err && err.message ? err.message : 'ブラウザの保存容量が不足している可能性があります。') + '\n写真の枚数を減らすか、JPG/PNG形式の容量が小さい画像をお試しください。');
+  }
+  e.target.value = '';
+});
+
+function deletePhoto(index) {
+  const t = trips.find(x => x.id === currentTripId);
+  if (!t || !Array.isArray(t.photos)) return;
+  if (!confirm('この写真を削除しますか？')) return;
+  t.photos.splice(index, 1);
+  saveData();
+  renderPhotos(t);
+}
+
+function cancelTripForm() {
+  const wasEditing = !!editingTripId;
+  editingTripId = null;
+  if (wasEditing && currentTripId) showPage('detail');
+  else showPage('home');
+}
+
+// ===================================
+// 釣行登録
+// ===================================
+
+document.getElementById('tripForm')
+  .addEventListener('submit',e=>{
+
+    e.preventDefault();
+
+    const type = document.getElementById('type').value;
+    const isBoat = type === '船釣り';
+
+    if(!type) {
+      alert('釣り方を選択してください。');
+      return;
+    }
+
+    const existingTrip = editingTripId ? trips.find(x => x.id === editingTripId) : null;
+    const t = {
+      id:existingTrip ? existingTrip.id : Date.now().toString(),
+
+      date:document.getElementById('date').value,
+      type:type,
+
+      location:isBoat
+        ? document.getElementById('location').value.trim()
+        : '',
+
+      place:isBoat
+        ? document.getElementById('place').value.trim()
+        : '',
+
+      target:isBoat
+        ? document.getElementById('target').value.trim()
+        : '',
+
+      method:isBoat
+        ? document.getElementById('method').value.trim()
+        : '',
+
+      departure:isBoat
+        ? document.getElementById('departure').value
+        : '',
+
+      startTime:isBoat
+        ? document.getElementById('startTimeBoat').value
+        : document.getElementById('startTimeShore').value,
+
+      finishTime:isBoat
+        ? document.getElementById('finishTimeBoat').value
+        : document.getElementById('finishTimeShore').value,
+
+      returnTime:isBoat
+        ? document.getElementById('returnTime').value
+        : '',
+
+      tide:isBoat
+        ? document.getElementById('tideBoat').value
+        : document.getElementById('tideShore').value,
+
+      water:isBoat
+        ? document.getElementById('waterBoat').value
+        : document.getElementById('waterShore').value,
+
+      weather:isBoat
+        ? document.getElementById('weatherBoat').value
+        : document.getElementById('weatherShore').value,
+
+      temperature:isBoat
+        ? document.getElementById('temperatureBoat').value
+        : document.getElementById('temperatureShore').value,
+
+      cost:isBoat
+        ? document.getElementById('cost').value.trim()
+        : '',
+
+      memo:document.getElementById('memo').value.trim(),
+
+      catches: existingTrip ? existingTrip.catches : [],
+      photos: existingTrip ? (existingTrip.photos || []) : []
+    };
+
+    if (existingTrip) {
+      const index = trips.findIndex(x => x.id === existingTrip.id);
+      trips[index] = t;
+    } else {
+      trips.push(t);
+    }
+
+    saveData();
+    editingTripId = null;
+    currentTripId = t.id;
+    alert(existingTrip ? '釣行記録を更新しました。' : '釣行を保存しました。続けて釣果を登録できます。');
+    showPage('detail');
+
+  });
+
+
+// ===================================
+// 釣果登録
+// ===================================
+
+document.getElementById('catchForm')
+  .addEventListener('submit',e=>{
+
+    e.preventDefault();
+
+    const t = trips.find(x=>x.id===currentTripId);
+    if(!t) return;
+
+    const name = document.getElementById('fishName').value.trim();
+    const count = Number(document.getElementById('fishCount').value);
+
+    const getNumber = id => {
+      const value = document.getElementById(id).value;
+      return value===''?null:Number(value);
+    };
+
+    const minLength = getNumber('minLength');
+    const maxLength = getNumber('maxLength');
+    const minWeight = getNumber('minWeight');
+    const maxWeight = getNumber('maxWeight');
+
+    if(!name || !Number.isInteger(count) || count<1) {
+      alert('魚種と正しい匹数を入力してください。');
+      return;
+    }
+
+    if(
+      (minLength!==null && maxLength!==null && minLength>maxLength) ||
+      (minWeight!==null && maxWeight!==null && minWeight>maxWeight)
+    ) {
+      alert('最小値は最大値以下にしてください。');
+      return;
+    }
+
+    const catchData = {name,count,minLength,maxLength,minWeight,maxWeight};
+
+    // 編集モード：既存の釣果データを上書きする
+    if(editingCatchIndex !== null) {
+      const current = t.catches[editingCatchIndex];
+      if(!current) {
+        alert('編集対象の釣果が見つかりません。');
+        cancelCatchEditing();
+        return;
+      }
+
+      const duplicate = t.catches.some((c,i) =>
+        i !== editingCatchIndex && c.name.toLowerCase() === name.toLowerCase()
+      );
+      if(duplicate) {
+        alert('同じ魚種がすでに登録されています。既存の魚種を編集してください。');
+        return;
+      }
+
+      Object.assign(current, catchData);
+      saveData();
+      cancelCatchEditing();
+      renderDetail();
+      alert('釣果を更新しました。');
+      return;
+    }
+
+    // 通常登録：同じ魚種があれば匹数を加算し、サイズ範囲を更新する
+    const existing = t.catches.find(
+      c=>c.name.toLowerCase()===name.toLowerCase()
+    );
+
+    if(existing) {
+      existing.count += count;
+
+      ['minLength','maxLength','minWeight','maxWeight'].forEach(key=>{
+        const value = {minLength,maxLength,minWeight,maxWeight}[key];
+
+        if(value===null) return;
+
+        if(existing[key]==null) {
+          existing[key]=value;
+        } else if(key.startsWith('min')) {
+          existing[key]=Math.min(existing[key],value);
+        } else {
+          existing[key]=Math.max(existing[key],value);
+        }
+      });
+
+    } else {
+      t.catches.push(catchData);
+    }
+
+    saveData();
+
+    e.target.reset();
+    document.getElementById('fishCount').value=1;
+
+    renderDetail();
+
+    alert('釣果を登録しました。');
+
+  });
+
+
+/* 既存の釣果を編集フォームに読み込む */
+function editCatch(index) {
+  const t = trips.find(x=>x.id===currentTripId);
+  if(!t || !t.catches[index]) return;
+
+  const c = t.catches[index];
+  editingCatchIndex = index;
+
+  document.getElementById('fishName').value = c.name ?? '';
+  document.getElementById('fishCount').value = c.count ?? 1;
+  document.getElementById('minLength').value = c.minLength ?? '';
+  document.getElementById('maxLength').value = c.maxLength ?? '';
+  document.getElementById('minWeight').value = c.minWeight ?? '';
+  document.getElementById('maxWeight').value = c.maxWeight ?? '';
+
+  document.getElementById('catchSubmitButton').textContent = '変更を保存する';
+  document.getElementById('cancelCatchEditButton').classList.remove('hidden');
+
+  document.getElementById('catchForm').scrollIntoView({
+    behavior:'smooth',
+    block:'start'
+  });
+}
+
+/* 釣果編集をキャンセルして新規登録状態に戻す */
+function cancelCatchEditing() {
+  editingCatchIndex = null;
+
+  const form = document.getElementById('catchForm');
+  form.reset();
+
+  document.getElementById('fishCount').value = 1;
+  document.getElementById('catchSubmitButton').textContent = '釣果を登録する';
+  document.getElementById('cancelCatchEditButton').classList.add('hidden');
+}
+
+
+// ===================================
+// 釣果削除
+// ===================================
+
+function deleteCatch(index) {
+
+  const t = trips.find(x=>x.id===currentTripId);
+  if(!t) return;
+
+  if(!confirm('この魚種の記録を削除しますか？')) return;
+
+  t.catches.splice(index,1);
+
+  if (editingCatchIndex === index) {
+    cancelCatchEditing();
+  } else if (editingCatchIndex !== null && editingCatchIndex > index) {
+    editingCatchIndex--;
+  }
+
+  saveData();
+  renderDetail();
+
+}
+
+
+// ===================================
+// バックアップ・復元
+// ===================================
+
+function exportBackup() {
+  const backup = {
+    app: 'Fishing Log',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    trips: trips
+  };
+
+  try {
+    const blob = new Blob([JSON.stringify(backup, null, 2)], {
+      type: 'application/json;charset=utf-8'
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const date = new Date().toLocaleDateString('sv-SE');
+    link.href = url;
+    link.download = `Fishing_Log_backup_${date}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    alert('バックアップファイルを作成しました。ファイルが保存されたことを確認してください。');
+  } catch (error) {
+    alert('バックアップを作成できませんでした。\n' + (error.message || '不明なエラー'));
+  }
+}
+
+function validateBackup(data) {
+  if (!data || data.app !== 'Fishing Log' || data.version !== 1 || !Array.isArray(data.trips)) {
+    throw new Error('Fishing Logのバックアップファイルではないか、対応していない形式です。');
+  }
+
+  const ids = new Set();
+  const restoredTrips = data.trips.map((trip, index) => {
+    if (!trip || typeof trip !== 'object' || Array.isArray(trip)) {
+      throw new Error(`${index + 1}件目の釣行データが不正です。`);
+    }
+    if ((typeof trip.id !== 'string' && typeof trip.id !== 'number') || !String(trip.id) ||
+        typeof trip.date !== 'string' || !['船釣り', 'おかっぱり'].includes(trip.type)) {
+      throw new Error(`${index + 1}件目の釣行データに必要な情報がありません。`);
+    }
+
+    const id = String(trip.id);
+    if (ids.has(id)) throw new Error('同じIDの釣行記録が重複しています。');
+    ids.add(id);
+
+    const catches = trip.catches == null ? [] : trip.catches;
+    const photos = trip.photos == null ? [] : trip.photos;
+    if (!Array.isArray(catches) || !Array.isArray(photos)) {
+      throw new Error(`${index + 1}件目の釣果または写真データが不正です。`);
+    }
+
+    catches.forEach((item, catchIndex) => {
+      if (!item || typeof item !== 'object' || typeof item.name !== 'string' ||
+          !Number.isInteger(Number(item.count)) || Number(item.count) < 1) {
+        throw new Error(`${index + 1}件目の釣行にある${catchIndex + 1}件目の釣果データが不正です。`);
+      }
+    });
+
+    if (photos.some(photo => typeof photo !== 'string')) {
+      throw new Error(`${index + 1}件目の写真データが不正です。`);
+    }
+
+    return {
+      ...trip,
+      id: trip.id,
+      catches: catches.map(item => ({
+        ...item,
+        count: Number(item.count),
+        minLength: item.minLength ?? item.minSize ?? null,
+        maxLength: item.maxLength ?? item.maxSize ?? null,
+        minWeight: item.minWeight ?? null,
+        maxWeight: item.maxWeight ?? null
+      })),
+      photos: [...photos]
+    };
+  });
+
+  return restoredTrips;
+}
+
+document.getElementById('backupFile').addEventListener('change', async event => {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+
+  try {
+    const textData = await file.text();
+    const parsed = JSON.parse(textData);
+    const restoredTrips = validateBackup(parsed);
+
+    const confirmed = confirm(
+      `バックアップ内の${restoredTrips.length}件の釣行記録で、現在のデータをすべて置き換えます。\n\n` +
+      '現在のデータは上書きされます。復元する前に、必要なら現在のデータもバックアップしてください。\n\n復元を実行しますか？'
+    );
+    if (!confirmed) return;
+
+    // 保存に成功してから画面上のデータを切り替える（失敗時は現データを維持）
+    localStorage.setItem('fishingTrips', JSON.stringify(restoredTrips));
+    trips = restoredTrips;
+    currentTripId = null;
+    editingTripId = null;
+    editingCatchIndex = null;
+    showPage('home');
+    alert(`${trips.length}件の釣行記録を復元しました。`);
+  } catch (error) {
+    alert('復元できませんでした。現在のデータは変更されていません。\n\n' +
+      (error && error.message ? error.message : 'ファイル形式または保存容量を確認してください。'));
+  } finally {
+    event.target.value = '';
+  }
+});
+
+
+// ===================================
+// 初期表示
+// ===================================
+
+document.getElementById('date').value =
+  new Date().toLocaleDateString('sv-SE');
+
+renderHome();
+
+</script>
+
+</body>
+</html>
