@@ -168,22 +168,22 @@ nav button.active{color:var(--blue);font-weight:750}
       <div id="boatFields" class="hidden">
         <div class="section-title">釣行情報</div>
         <label>エリア</label>
-        <input id="location" placeholder="例：東京湾・浦安沖">
+        <input id="location" placeholder="例：東京湾、飯岡沖">
         <label>釣り船</label>
-        <input id="place" placeholder="例：吉野屋・浦安">
+        <input id="place" placeholder="例：吉野屋">
         <label>ターゲット</label>
         <input id="target" placeholder="例：マダイ、タチウオ">
         <label>仕掛け</label>
         <input id="method" placeholder="例：一つテンヤ">
         <div class="section-title">時間情報</div>
         <label>出船時間</label>
-        <input type="time" id="departure" step="900">
+        <input type="time" id="departure" step="60">
         <label>釣り開始時間</label>
-        <input type="time" id="startTimeBoat" step="900">
+        <input type="time" id="startTimeBoat" step="60">
         <label>沖上がり時間</label>
-        <input type="time" id="finishTimeBoat" step="900">
+        <input type="time" id="finishTimeBoat" step="60">
         <label>帰港時間</label>
-        <input type="time" id="returnTime" step="900">
+        <input type="time" id="returnTime" step="60">
         <div class="section-title">海況</div>
         <label>潮回り</label>
         <select id="tideBoat">
@@ -212,9 +212,9 @@ nav button.active{color:var(--blue);font-weight:750}
       <div id="shoreFields" class="hidden">
         <div class="section-title">時間情報</div>
         <label>開始時間</label>
-        <input type="time" id="startTimeShore" step="900">
+        <input type="time" id="startTimeShore" step="60">
         <label>終了時間</label>
-        <input type="time" id="finishTimeShore" step="900">
+        <input type="time" id="finishTimeShore" step="60">
         <div class="section-title">海況</div>
         <label>潮回り</label>
         <select id="tideShore">
